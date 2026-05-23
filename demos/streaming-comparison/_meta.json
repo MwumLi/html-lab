@@ -1,0 +1,5 @@
+{
+  "title": "Streaming Style Comparison",
+  "description": "ChatGPT 逐字符流出 vs Claude 内容块式流出 — 可视化对比两种流式输出风格",
+  "tags": ["streaming", "comparison", "visualization"]
+}
