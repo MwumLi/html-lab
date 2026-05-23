@@ -2,6 +2,8 @@
 
 Live interactive demos & front-end prototypes — small experiments, big fun. Push to deploy.
 
+[中文文档](README_zh.md)
+
 ## Quick Start
 
 ```bash
