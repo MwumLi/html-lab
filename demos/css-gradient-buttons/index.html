@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gradient Buttons</title>
+  <meta name="description" content="CSS-only buttons with animated gradient backgrounds">
+  <meta name="tags" content="css, buttons, design">
+  <style>
+    body { display: flex; gap: 2rem; justify-content: center; align-items: center; min-height: 100vh; background: #111; }
+    .btn { padding: 1rem 2rem; font-size: 1.1rem; border: none; border-radius: 8px; color: #fff; cursor: pointer;
+      background: linear-gradient(135deg, #667eea, #764ba2); background-size: 200% 200%;
+      animation: shift 3s ease infinite; }
+    .btn:hover { transform: scale(1.05); }
+    @keyframes shift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+  </style>
+</head>
+<body>
+  <button class="btn">Click Me</button>
+</body>
+</html>

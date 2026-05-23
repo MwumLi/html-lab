@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Streaming Style Comparison</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #1a1a2e;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #e0e0e0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 20px;
+}
+h1 {
+  text-align: center;
+  font-size: 28px;
+  margin-bottom: 8px;
+  color: #fff;
+}
+.subtitle {
+  text-align: center;
+  color: #888;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.controls button {
+  padding: 10px 28px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-start {
+  background: #6c5ce7;
+  color: #fff;
+}
+.btn-start:hover { background: #5a4bd1; }
+.btn-reset {
+  background: #2d2d44;
+  color: #ccc;
+  border: 1px solid #444;
+}
+.btn-reset:hover { background: #3d3d55; }
+.container {
+  display: flex;
+  gap: 20px;
+  flex: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+.panel {
+  flex: 1;
+  background: #16213e;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.panel-header {
+  padding: 14px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gpt-header {
+  background: #10a37f;
+  color: #fff;
+}
+.claude-header {
+  background: #d97757;
+  color: #fff;
+}
+.panel-body {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.7;
+  position: relative;
+}
+/* Thinking indicator */
+.thinking-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(217,119,87,.1);
+  border: 1px solid rgba(217,119,87,.3);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #d97757;
+}
+.thinking-dots span {
+  display: inline-block;
+  width: 6px; height: 6px;
+  background: #d97757;
+  border-radius: 50%;
+  animation: dotPulse 1.4s infinite;
+}
+.thinking-dots span:nth-child(2) { animation-delay: .2s; }
+.thinking-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes dotPulse {
+  0%, 80%, 100% { opacity: .2; transform: scale(.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+/* Block type badge */
+.block-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  margin-bottom: 6px;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: all .3s;
+}
+.block-badge.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.badge-text { background: rgba(100,149,237,.2); color: #6495ed; }
+.badge-code { background: rgba(50,205,50,.15); color: #32cd32; }
+
+/* Streaming cursor */
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 16px;
+  background: #10a37f;
+  animation: blink .6s step-end infinite;
+  vertical-align: text-bottom;
+  margin-left: 1px;
+}
+.cursor-claude {
+  background: #d97757;
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+/* Code block */
+.code-block {
+  background: #0d1117;
+  border-radius: 8px;
+  margin: 8px 0;
+  overflow: hidden;
+  transition: all .3s;
+}
+.code-block-header {
+  padding: 6px 12px;
+  background: #161b22;
+  font-size: 12px;
+  color: #8b949e;
+  display: flex;
+  justify-content: space-between;
+}
+.code-block-body {
+  padding: 12px 16px;
+  font-family: 'Fira Code', 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+}
+/* GPT-style: raw markdown flash */
+.raw-md {
+  color: #ff6b6b;
+  font-family: monospace;
+  opacity: .9;
+  animation: rawFlash .8s forwards;
+}
+@keyframes rawFlash {
+  0% { color: #ff6b6b; }
+  70% { color: #ff6b6b; }
+  100% { color: inherit; }
+}
+/* Rendered markdown */
+.md-bold { font-weight: 700; color: #fff; }
+.md-h3 { font-size: 18px; font-weight: 700; color: #fff; margin: 12px 0 6px; }
+.md-list { padding-left: 20px; margin: 4px 0; }
+.md-list li { margin: 2px 0; }
+
+/* Block progress bar for Claude */
+.block-progress {
+  height: 3px;
+  background: #2d2d44;
+  border-radius: 2px;
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+.block-progress-bar {
+  height: 100%;
+  background: #d97757;
+  border-radius: 2px;
+  width: 0%;
+  transition: width .1s linear;
+}
+
+/* Speed label */
+.speed-label {
+  text-align: center;
+  padding: 4px;
+  font-size: 12px;
+  color: #888;
+}
+.gpt-speed { color: #10a37f; }
+.claude-speed { color: #d97757; }
+
+.empty-hint {
+  text-align: center;
+  color: #555;
+  padding: 40px 0;
+  font-size: 14px;
+}
+</style>
+</head>
+<body>
+
+<h1>Streaming Visual Comparison</h1>
+<p class="subtitle">ChatGPT (token-level) vs Claude (content-block-level) — 逐字符流出 vs 内容块式流出</p>
+
+<div class="controls">
+  <button class="btn-start" onclick="startDemo()">▶ Start Demo</button>
+  <button class="btn-reset" onclick="resetDemo()">↺ Reset</button>
+</div>
+
+<div class="container">
+  <!-- ChatGPT Panel -->
+  <div class="panel">
+    <div class="panel-header gpt-header">
+      <span>🟢</span> ChatGPT Style — 逐字符流出
+    </div>
+    <div class="speed-label gpt-speed">continuous token stream · 后渲染 markdown</div>
+    <div class="panel-body" id="gpt-body">
+      <div class="empty-hint">点击 Start Demo 开始演示</div>
+    </div>
+  </div>
+
+  <!-- Claude Panel -->
+  <div class="panel">
+    <div class="panel-header claude-header">
+      <span>🟠</span> Claude Style — 内容块式流出
+    </div>
+    <div class="speed-label claude-speed">content_block_start/delta/stop · 前结构化渲染</div>
+    <div class="panel-body" id="claude-body">
+      <div class="empty-hint">点击 Start Demo 开始演示</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Demo content — the same reply, streamed differently
+const CONTENT_BLOCKS = [
+  {
+    type: 'text',
+    raw: '## 快速排序算法\n\n快速排序（**QuickSort**）是一种经典的分治排序算法，平均时间复杂度为 **O(n log n)**，由 Tony Hoare 在 1959 年提出。\n\n核心思路：\n- 选择一个 **pivot** 元素\n- 将数组分为小于和大于 pivot 的两部分\n- 递归地对两部分排序\n',
+    rendered: () => {
+      const div = document.createElement('div');
+      div.innerHTML = `
+        <div class="md-h3">快速排序算法</div>
+        <p>快速排序（<span class="md-bold">QuickSort</span>）是一种经典的分治排序算法，平均时间复杂度为 <span class="md-bold">O(n log n)</span>，由 Tony Hoare 在 1959 年提出。</p>
+        <p>核心思路：</p>
+        <ul class="md-list">
+          <li>选择一个 <span class="md-bold">pivot</span> 元素</li>
+          <li>将数组分为小于和大于 pivot 的两部分</li>
+          <li>递归地对两部分排序</li>
+        </ul>`;
+      return div;
+    }
+  },
+  {
+    type: 'code',
+    lang: 'python',
+    code: `def quicksort(arr):
+    if len(arr) <= 1:
+        return arr
+    pivot = arr[len(arr) // 2]
+    left = [x for x in arr if x < pivot]
+    middle = [x for x in arr if x == pivot]
+    right = [x for x in arr if x > pivot]
+    return quicksort(left) + middle + quicksort(right)
+
+# Example
+data = [3, 6, 8, 10, 1, 2, 1]
+print(quicksort(data))  # [1, 1, 2, 3, 6, 8, 10]`
+  },
+  {
+    type: 'text',
+    raw: '这段代码使用了 Python 的**列表推导式**来实现分区，简洁但空间开销为 **O(n)**。如需原地排序版本，可以改用 Lomuto 或 Hoare 分区方案。\n\n> 💡 提示：实际工程中建议使用 `sorted()` 或 `list.sort()`，它们基于 TimSort，稳定且高效。',
+    rendered: () => {
+      const div = document.createElement('div');
+      div.innerHTML = `
+        <p>这段代码使用了 Python 的<span class="md-bold">列表推导式</span>来实现分区，简洁但空间开销为 <span class="md-bold">O(n)</span>。如需原地排序版本，可以改用 Lomuto 或 Hoare 分区方案。</p>
+        <blockquote style="border-left:3px solid #d97757;padding-left:12px;color:#bbb;margin:8px 0;">💡 提示：实际工程中建议使用 <code>sorted()</code> 或 <code>list.sort()</code>，它们基于 TimSort，稳定且高效。</blockquote>`;
+      return div;
+    }
+  }
+];
+
+let gptRunning = false, claudeRunning = false;
+
+function resetDemo() {
+  gptRunning = false;
+  claudeRunning = false;
+  document.getElementById('gpt-body').innerHTML = '<div class="empty-hint">点击 Start Demo 开始演示</div>';
+  document.getElementById('claude-body').innerHTML = '<div class="empty-hint">点击 Start Demo 开始演示</div>';
+}
+
+function startDemo() {
+  resetDemo();
+  gptRunning = true;
+  claudeRunning = true;
+  streamGPT();
+  // Claude starts with thinking phase
+  streamClaudeThinking();
+}
+
+// ─── ChatGPT Style: raw character stream ───
+async function streamGPT() {
+  const body = document.getElementById('gpt-body');
+  body.innerHTML = '';
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+
+  for (const block of CONTENT_BLOCKS) {
+    if (!gptRunning) return;
+
+    if (block.type === 'text') {
+      // Stream raw markdown text character by character
+      const span = document.createElement('span');
+      span.className = 'raw-md';
+      body.appendChild(span);
+      body.appendChild(cursor);
+
+      const raw = block.raw;
+      for (let i = 0; i < raw.length; i++) {
+        if (!gptRunning) return;
+        span.textContent += raw[i];
+        // Fast char-by-char speed
+        await sleep(12 + Math.random() * 8);
+      }
+
+      // Remove cursor temporarily for render transition
+      cursor.remove();
+
+      // "Pop" into rendered markdown — replace raw with rendered
+      const flashOverlay = document.createElement('div');
+      flashOverlay.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(16,163,127,.05);pointer-events:none;animation:rawFlash .4s forwards;';
+      body.appendChild(flashOverlay);
+
+      span.replaceWith(block.rendered());
+      await sleep(400);
+      flashOverlay.remove();
+
+      body.appendChild(cursor);
+      await sleep(60); // tiny pause between blocks
+
+    } else if (block.type === 'code') {
+      // Stream code: raw ```python appears first, then code fills in
+      const rawTag = document.createElement('span');
+      rawTag.className = 'raw-md';
+      rawTag.textContent = '```' + block.lang;
+      body.appendChild(rawTag);
+      body.appendChild(cursor);
+
+      await sleep(300); // brief visible raw markdown
+
+      cursor.remove();
+      rawTag.remove();
+
+      // Now create code block shell and fill it
+      const codeEl = createCodeBlock(block.lang, '');
+      body.appendChild(codeEl);
+      const codeBody = codeEl.querySelector('.code-block-body');
+      body.appendChild(cursor);
+
+      for (let i = 0; i < block.code.length; i++) {
+        if (!gptRunning) return;
+        codeBody.textContent += block.code[i];
+        await sleep(10 + Math.random() * 6);
+      }
+
+      // Add newline after code
+      cursor.remove();
+      await sleep(80);
+      body.appendChild(cursor);
+    }
+  }
+  cursor.remove();
+}
+
+// ─── Claude Style: block-structured stream ───
+async function streamClaudeThinking() {
+  const body = document.getElementById('claude-body');
+  body.innerHTML = '';
+
+  // Thinking phase
+  const thinking = document.createElement('div');
+  thinking.className = 'thinking-indicator';
+  thinking.innerHTML = '思考中 <span class="thinking-dots"><span></span><span></span><span></span></span>';
+  body.appendChild(thinking);
+
+  await sleep(1800);
+
+  if (!claudeRunning) return;
+  thinking.style.transition = 'opacity .3s';
+  thinking.style.opacity = '0';
+  await sleep(300);
+  thinking.remove();
+
+  streamClaudeBlocks();
+}
+
+async function streamClaudeBlocks() {
+  const body = document.getElementById('claude-body');
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor cursor-claude';
+
+  for (const block of CONTENT_BLOCKS) {
+    if (!claudeRunning) return;
+
+    if (block.type === 'text') {
+      // content_block_start → show badge + progress bar
+      const badge = document.createElement('div');
+      badge.className = 'block-badge badge-text';
+      badge.textContent = 'TEXT BLOCK';
+      body.appendChild(badge);
+      await sleep(100);
+      badge.classList.add('visible');
+
+      const progress = document.createElement('div');
+      progress.className = 'block-progress';
+      progress.innerHTML = '<div class="block-progress-bar"></div>';
+      body.appendChild(progress);
+      const pbar = progress.querySelector('.block-progress-bar');
+
+      await sleep(200);
+
+      // content_block_delta → rendered content streams in
+      const rendered = block.rendered();
+      rendered.style.opacity = '0';
+      rendered.style.transition = 'opacity .4s';
+      body.appendChild(rendered);
+      body.appendChild(cursor);
+
+      // Fade in rendered content smoothly
+      await sleep(50);
+      rendered.style.opacity = '1';
+
+      // Simulate progress bar filling
+      const totalSteps = 30;
+      for (let i = 1; i <= totalSteps; i++) {
+        if (!claudeRunning) return;
+        pbar.style.width = (i / totalSteps * 100) + '%';
+        await sleep(40);
+      }
+
+      cursor.remove();
+      badge.classList.remove('visible');
+      await sleep(300);
+      badge.remove();
+      progress.remove();
+
+      // Pause between blocks — represents block boundary
+      await sleep(150);
+
+    } else if (block.type === 'code') {
+      // content_block_start(type=code) → badge + code block shell appears immediately
+      const badge = document.createElement('div');
+      badge.className = 'block-badge badge-code';
+      badge.textContent = 'CODE BLOCK · ' + block.lang.toUpperCase();
+      body.appendChild(badge);
+      await sleep(100);
+      badge.classList.add('visible');
+
+      const progress = document.createElement('div');
+      progress.className = 'block-progress';
+      progress.innerHTML = '<div class="block-progress-bar"></div>';
+      body.appendChild(progress);
+      const pbar = progress.querySelector('.block-progress-bar');
+
+      // Code block shell is created IMMEDIATELY — framework is known
+      const codeEl = createCodeBlock(block.lang, '');
+      codeEl.style.opacity = '0';
+      codeEl.style.transition = 'opacity .3s';
+      body.appendChild(codeEl);
+      const codeBody = codeEl.querySelector('.code-block-body');
+
+      await sleep(150);
+      codeEl.style.opacity = '1';
+
+      await sleep(200);
+
+      // content_block_delta → code fills into pre-built shell
+      body.appendChild(cursor);
+
+      const totalChars = block.code.length;
+      for (let i = 0; i < totalChars; i++) {
+        if (!claudeRunning) return;
+        codeBody.textContent += block.code[i];
+        // Slightly slower but steadier pace
+        pbar.style.width = ((i + 1) / totalChars * 100) + '%';
+        await sleep(10 + Math.random() * 4);
+      }
+
+      cursor.remove();
+      badge.classList.remove('visible');
+      await sleep(300);
+      badge.remove();
+      progress.remove();
+
+      await sleep(150);
+    }
+  }
+  cursor.remove();
+}
+
+function createCodeBlock(lang, content) {
+  const div = document.createElement('div');
+  div.className = 'code-block';
+  div.innerHTML = `
+    <div class="code-block-header">
+      <span>${lang}</span>
+      <span style="opacity:.5;">⎘ copy</span>
+    </div>
+    <div class="code-block-body">${content}</div>`;
+  return div;
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+</script>
+</body>
+</html>

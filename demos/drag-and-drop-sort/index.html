@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drag and Drop Sort</title>
+  <style>
+    body { font-family: sans-serif; display: flex; justify-content: center; padding: 2rem; background: #111; color: #eee; }
+    .list { list-style: none; padding: 0; width: 300px; }
+    .item { padding: 0.75rem 1rem; margin: 0.5rem 0; background: #222; border-radius: 6px; cursor: grab; }
+    .item:active { cursor: grabbing; }
+    .item.dragging { opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <ul class="list" id="list">
+    <li class="item" draggable="true">Item A</li>
+    <li class="item" draggable="true">Item B</li>
+    <li class="item" draggable="true">Item C</li>
+  </ul>
+  <script>
+    const list = document.getElementById('list');
+    let dragged = null;
+    list.addEventListener('dragstart', e => { dragged = e.target; e.target.classList.add('dragging'); });
+    list.addEventListener('dragend', e => { e.target.classList.remove('dragging'); });
+    list.addEventListener('dragover', e => { e.preventDefault(); const after = getAfterElement(e.clientY); if (after) list.insertBefore(dragged, after); else list.appendChild(dragged); });
+    function getAfterElement(y) { const items = [...list.querySelectorAll('.item:not(.dragging)')]; return items.reduce((closest, child) => { const box = child.getBoundingClientRect(); const offset = y - box.top - box.height / 2; if (offset < 0 && offset > closest.offset) return { offset, element: child }; return closest; }, { offset: Number.NEGATIVE_INFINITY }).element; }
+  </script>
+</body>
+</html>
