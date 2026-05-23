@@ -1,0 +1,13 @@
+{
+  "name": "html-lab",
+  "private": true,
+  "description": "Live interactive demos & front-end prototypes — small experiments, big fun. Push to deploy.",
+  "scripts": {
+    "build": "node scripts/generate-homepage.js",
+    "dev": "node scripts/dev.js"
+  },
+  "devDependencies": {
+    "chokidar": "^4.0.3",
+    "browser-sync": "^3.0.4"
+  }
+}

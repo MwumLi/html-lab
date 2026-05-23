@@ -1,0 +1,16 @@
+image: node:20
+
+pages:
+  stage: deploy
+  script:
+    - npm ci
+    - node scripts/generate-homepage.js
+    - mkdir -p public
+    - cp -r demos public/demos
+    - cp index.html public/
+    - cp style.css public/
+  artifacts:
+    paths:
+      - public
+  only:
+    - main
